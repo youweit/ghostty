@@ -101,7 +101,7 @@ pub const App = struct {
             // We want to get the physical unmapped key to process keybinds.
             const physical_key = keycode: {
                 if (comptime builtin.os.tag == .ios) {
-                    if (std.ascii.isASCII(@intCast(unshifted_codepoint))) {
+                    if (unshifted_codepoint <= 0x7F) {
                         const ascii: u8 = @intCast(std.ascii.toLower(@intCast(unshifted_codepoint)));
                         if (input.Key.fromASCII(ascii)) |key| break :keycode key;
                     }

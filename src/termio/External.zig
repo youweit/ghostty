@@ -15,6 +15,7 @@ const terminal = @import("../terminal/main.zig");
 const termio = @import("../termio.zig");
 const SegmentedPool = @import("../datastruct/main.zig").SegmentedPool;
 const ptypkg = @import("../pty.zig");
+const winsize = ptypkg.winsize;
 
 const log = std.log.scoped(.io_external);
 
@@ -99,16 +100,31 @@ pub fn resize(
     grid_size: renderer.GridSize,
     screen_size: renderer.ScreenSize,
 ) !void {
-    var pty = ptypkg.Pty{
-        .master = self.master_fd,
-        .slave = self.master_fd,
-    };
-    try pty.setSize(.{
+    var ws: winsize = .{
         .ws_row = grid_size.rows,
         .ws_col = grid_size.columns,
         .ws_xpixel = @intCast(screen_size.width),
         .ws_ypixel = @intCast(screen_size.height),
-    });
+    };
+
+    switch (builtin.os.tag) {
+        .ios => {
+            const c = @cImport({
+                @cInclude("sys/ioctl.h");
+            });
+            if (c.ioctl(self.master_fd, c.TIOCSWINSZ, @intFromPtr(&ws)) < 0) {
+                return error.IoctlFailed;
+            }
+        },
+
+        else => {
+            var pty = ptypkg.Pty{
+                .master = self.master_fd,
+                .slave = self.master_fd,
+            };
+            try pty.setSize(ws);
+        },
+    }
 }
 
 pub fn queueWrite(
