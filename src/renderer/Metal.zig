@@ -128,6 +128,10 @@ pub fn init(alloc: Allocator, opts: rendererpkg.Options) !Metal {
         .ios => {
             const view_layer = objc.Object.fromId(info.view.getProperty(?*anyopaque, "layer"));
             view_layer.msgSend(void, objc.sel("addSublayer:"), .{layer.layer.value});
+            layer.layer.setProperty(
+                "frame",
+                view_layer.getProperty(graphics.Rect, "bounds"),
+            );
         },
 
         else => @compileError("unsupported target for Metal"),
@@ -216,6 +220,10 @@ pub fn initShaders(
 pub fn surfaceSize(self: *const Metal) !struct { width: u32, height: u32 } {
     const bounds = self.layer.layer.getProperty(graphics.Rect, "bounds");
     const scale = self.layer.layer.getProperty(f64, "contentsScale");
+    log.debug(
+        "surface layer bounds width={} height={} scale={}",
+        .{ bounds.size.width, bounds.size.height, scale },
+    );
 
     // We need to clamp our runtime surface size to the maximum
     // possible texture size since we can't create a screen buffer (texture)

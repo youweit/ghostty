@@ -3803,6 +3803,10 @@ _replay_steps: std.ArrayListUnmanaged(Replay.Step) = .{},
 /// Set to true if Ghostty was executed as xdg-terminal-exec on Linux.
 @"_xdg-terminal-exec": bool = false,
 
+/// Private surface-scoped override used by the embedded API to reuse an
+/// externally created PTY master file descriptor instead of spawning.
+_external_fd: ?std.posix.fd_t = null,
+
 pub fn deinit(self: *Config) void {
     if (self._arena) |arena| arena.deinit();
     self.* = undefined;

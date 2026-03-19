@@ -99,9 +99,23 @@ pub const App = struct {
             ) orelse 0;
 
             // We want to get the physical unmapped key to process keybinds.
-            const physical_key = keycode: for (input.keycodes.entries) |entry| {
-                if (entry.native == self.keycode) break :keycode entry.key;
-            } else .unidentified;
+            const physical_key = keycode: {
+                if (comptime builtin.os.tag == .ios) {
+                    if (std.ascii.isASCII(@intCast(unshifted_codepoint))) {
+                        const ascii: u8 = @intCast(std.ascii.toLower(@intCast(unshifted_codepoint)));
+                        if (input.Key.fromASCII(ascii)) |key| break :keycode key;
+                    }
+                }
+
+                for (input.keycodes.entries) |entry| {
+                    if (entry.native == self.keycode) break :keycode entry.key;
+                    if (comptime builtin.os.tag == .ios) {
+                        if ((entry.usb & 0xFFFF) == self.keycode) break :keycode entry.key;
+                    }
+                }
+
+                break :keycode .unidentified;
+            };
 
             // Build our final key event
             return .{
@@ -435,6 +449,10 @@ pub const Surface = struct {
         /// The font size to inherit. If 0, default font size will be used.
         font_size: f32 = 0,
 
+        /// When set, use an externally owned PTY master fd instead of
+        /// spawning a subprocess-backed termio backend.
+        external_fd: c_int = -1,
+
         /// The working directory to load into.
         working_directory: ?[*:0]const u8 = null,
 
@@ -571,6 +589,10 @@ pub const Surface = struct {
         // Wait after command
         if (opts.wait_after_command) {
             config.@"wait-after-command" = true;
+        }
+
+        if (opts.external_fd >= 0) {
+            config._external_fd = opts.external_fd;
         }
 
         // Initialize our surface right away. We're given a view that is
@@ -1534,7 +1556,9 @@ pub const CAPI = struct {
 
     /// Returns initial surface options.
     export fn ghostty_surface_config_new() apprt.Surface.Options {
-        return .{};
+        return .{
+            .external_fd = -1,
+        };
     }
 
     /// Create a new surface as part of an app.

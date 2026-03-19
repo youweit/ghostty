@@ -2,7 +2,8 @@ const std = @import("std");
 
 pub fn build(b: *std.Build) !void {
     const optimize = b.standardOptimizeOption(.{});
-    const target = b.standardTargetOptions(.{});
+    const raw_target = b.standardTargetOptions(.{});
+    const target = resolvedTargetForSimdutf(b, raw_target);
 
     const lib = b.addLibrary(.{
         .name = "simdutf",
@@ -70,4 +71,23 @@ pub fn build(b: *std.Build) !void {
     //     const test_step = b.step("test", "Run tests");
     //     test_step.dependOn(&tests_run.step);
     // }
+}
+
+fn resolvedTargetForSimdutf(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+) std.Build.ResolvedTarget {
+    const q = target.query;
+    if (q.cpu_arch == .aarch64 and q.os_tag == .ios and q.abi == .simulator) {
+        return b.resolveTargetQuery(.{
+            .cpu_arch = .aarch64,
+            .os_tag = .ios,
+            .os_version_min = q.os_version_min,
+            .os_version_max = q.os_version_max,
+            .abi = .simulator,
+            .cpu_model = .{ .explicit = &std.Target.aarch64.cpu.apple_a17 },
+        });
+    }
+
+    return target;
 }

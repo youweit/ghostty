@@ -443,6 +443,7 @@ typedef struct {
   void* userdata;
   double scale_factor;
   float font_size;
+  int external_fd;
   const char* working_directory;
   const char* command;
   ghostty_env_var_s* env_vars;
