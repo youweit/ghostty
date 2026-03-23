@@ -283,7 +283,7 @@ pub const ReadThread = struct {
                 };
 
                 if (n == 0) break;
-                log.info("read thread bytes={}", .{n});
+                log.debug("read thread bytes={}", .{n});
                 @call(.always_inline, termio.Termio.processOutput, .{ io, buf[0..n] });
             }
 
